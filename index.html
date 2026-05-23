@@ -123,17 +123,94 @@
             );
         };
 
+        const CustomMonthPicker = ({ selectedDate, onSelect, onClose }) => {
+            const dateObj = new Date(selectedDate);
+            const [viewYear, setViewYear] = React.useState(dateObj.getFullYear());
+            const currentMonth = dateObj.getMonth();
+            
+            const prevYear = () => setViewYear(prev => prev - 1);
+            const nextYear = () => setViewYear(prev => prev + 1);
+            
+            const isSelected = (m) => {
+                return m === currentMonth && viewYear === dateObj.getFullYear();
+            };
+            
+            const isThisMonth = (m) => {
+                const today = new Date();
+                return m === today.getMonth() && viewYear === today.getFullYear();
+            };
+
+            const months = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+
+            return (
+                <React.Fragment>
+                    <div className="fixed inset-0 z-[90]" onClick={onClose}></div>
+                    <div className="absolute top-0 left-0 w-full z-[100] bg-white rounded-2xl overflow-hidden shadow-2xl animate-[slideDown_0.3s_ease-out] border-2 border-pink-200" onClick={e => e.stopPropagation()}>
+                        <div className="bg-pink-500 p-4 text-white flex justify-between items-center px-6">
+                            <button type="button" onClick={prevYear} className="p-2 hover:bg-white/10 rounded-full cursor-pointer"><Icon name="ChevronLeft" className="w-5 h-5" /></button>
+                            <h3 className="text-lg font-bold">{viewYear}年</h3>
+                            <button type="button" onClick={nextYear} className="p-2 hover:bg-white/10 rounded-full cursor-pointer"><Icon name="ChevronRight" className="w-5 h-5" /></button>
+                        </div>
+                        <div className="p-6">
+                            <div className="grid grid-cols-3 gap-3 text-center font-bold">
+                                {months.map((mName, idx) => (
+                                    <button 
+                                        key={idx} 
+                                        type="button" 
+                                        onClick={() => { 
+                                            onSelect(`${viewYear}-${String(idx + 1).padStart(2, '0')}-01`); 
+                                            onClose(); 
+                                        }} 
+                                        className={`py-4 rounded-xl font-bold transition-all flex items-center justify-center cursor-pointer ${
+                                            isSelected(idx) 
+                                                ? 'bg-pink-500 text-white shadow-md' 
+                                                : isThisMonth(idx) 
+                                                    ? 'bg-pink-50 text-pink-700 border border-pink-100' 
+                                                    : 'text-gray-700 hover:bg-pink-50'
+                                        }`}
+                                    >
+                                        {mName}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="text-center pb-4"><button type="button" onClick={onClose} className="text-pink-300 text-xs font-bold uppercase tracking-widest hover:text-pink-500 cursor-pointer">關閉選單</button></div>
+                    </div>
+                </React.Fragment>
+            );
+        };
+
         const ReportPage = ({ setView, apiUrl }) => {
-            const [yearMonth, setYearMonth] = React.useState(`${new Date().getFullYear()}/${String(new Date().getMonth() + 1).padStart(2, '0')}`);
+            const getTodayString = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
+            const [selectedDate, setSelectedDate] = React.useState(getTodayString());
+            const [showCalendar, setShowCalendar] = React.useState(false);
             const [data, setData] = React.useState(null);
             const [loading, setLoading] = React.useState(false);
 
             const handleQuery = () => {
                 setLoading(true);
-                fetch(`${apiUrl}?action=getReport&yearMonth=${yearMonth}`)
-                    .then(res => res.json())
-                    .then(res => { setData(res); setLoading(false); })
-                    .catch(() => setLoading(false));
+                const dateParts = selectedDate.split('-');
+                const queryYearMonth = `${dateParts[0]}/${dateParts[1]}`;
+                
+                const callbackName = 'onGetReportResult_' + Date.now();
+                window[callbackName] = (res) => {
+                    setData(res);
+                    setLoading(false);
+                    delete window[callbackName];
+                    const s = document.getElementById(callbackName);
+                    if (s) s.remove();
+                };
+                
+                const script = document.createElement('script');
+                script.id = callbackName;
+                script.src = `${apiUrl}?action=getReport&yearMonth=${encodeURIComponent(queryYearMonth)}&callback=${callbackName}&_t=${Date.now()}`;
+                script.onerror = () => {
+                    setLoading(false);
+                    if (window[callbackName]) delete window[callbackName];
+                    const s = document.getElementById(callbackName);
+                    if (s) s.remove();
+                };
+                document.body.appendChild(script);
             };
 
             const summary = data ? data.reduce((acc, row) => {
@@ -147,8 +224,14 @@
                 <div className="min-h-screen py-6 px-4">
                     <div className="max-w-md mx-auto space-y-4">
                         <button onClick={() => setView('input')} className="text-pink-500 font-bold flex items-center mb-2"><Icon name="ChevronLeft" /> 回記帳頁</button>
-                        <div className="bg-white rounded-2xl p-6 shadow-sm">
-                            <input type="text" value={yearMonth} onChange={(e) => setYearMonth(e.target.value)} className="w-full p-4 bg-gray-50 rounded-xl font-mono text-xl font-bold text-center border-2 border-transparent focus:border-pink-500" />
+                        <div className={`bg-white rounded-2xl p-6 shadow-sm relative ${showCalendar ? 'z-[50]' : 'z-20'}`}>
+                            <label className="block font-bold mb-3 flex items-center text-gray-700 text-sm">
+                                <Icon name="Calendar" className="w-4 h-4 mr-2 text-pink-500" /> 查詢年月
+                            </label>
+                            <button type="button" onClick={() => setShowCalendar(true)} className="w-full p-4 bg-pink-50 rounded-2xl border border-pink-50 text-pink-700 font-bold outline-none text-lg text-center active:scale-95 transition-all cursor-pointer">
+                                {selectedDate.split('-')[0] + ' / ' + selectedDate.split('-')[1]}
+                            </button>
+                            {showCalendar && <CustomMonthPicker selectedDate={selectedDate} onSelect={setSelectedDate} onClose={() => setShowCalendar(false)} />}
                             <button onClick={handleQuery} className="w-full mt-4 py-4 bg-pink-500 text-white rounded-xl font-bold active:scale-95 transition-all">{loading ? "查詢中..." : "開始查詢"}</button>
                         </div>
                         {data && (
@@ -192,7 +275,7 @@
             const [showCalendar, setShowCalendar] = React.useState(false);
             const [view, setView] = React.useState('input');
 
-            const apiUrl = 'https://script.google.com/macros/s/AKfycbxyB9Z2sJHxJ3533aqEYnCxMecQShD5nUBBsfYsJpgeM2aPOXTMKU44gwM8IS7M9eYU/exec';
+            const apiUrl = 'https://script.google.com/macros/s/AKfycbw-Ksdto1jKVF2m6sQnOt94TjQxGeJDJT-IYodm5KuAGXWxasgR-E51VGC_v4uAFJnF/exec';
 
             const getTodayString = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
             const [fullDate, setFullDate] = React.useState(getTodayString());
@@ -202,7 +285,7 @@
             const categories = ["食物", "日用", "交通", "車車", "衣物", "寵物", "電器", "運動", "教育", "娛樂", "醫療", "禮物", "其他"];
             const payments = ["現金", "現金-自", "信用卡", "信用卡-自"];
 
-            /* 略過密碼驗證的 Effect：若要恢復，請移除這對註解符號
+            // 略過密碼驗證的 Effect：若要恢復，請移除這對註解符號
             React.useEffect(() => {
                 const params = new URLSearchParams(window.location.search);
                 let id = params.get('id');
@@ -227,7 +310,7 @@
                 document.body.appendChild(script);
                 return () => { isMounted = false; if (timeoutId) clearTimeout(timeoutId); };
             }, []);
-            */
+            //
 
             React.useEffect(() => { if (status === 'success' && successRef.current) successRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [status]);
 
