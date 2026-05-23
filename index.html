@@ -236,10 +236,10 @@
       // 提取當月有消費記錄的獨特項目，供篩選選單使用
       const uniqueCategories = data ? Array.from(new Set(data.map(row => row[3]))) : [];
 
-      // 根據篩選器過濾消費明細（明細依然保留所有，包括 -自 方便查閱），並以日排序
+      // 根據篩選器過濾消費明細（明細依然保留所有，包括 -自 方便查閱），並以日排序（日期由近到遠）
       const filteredRows = data
         ? data.filter(row => filterCategory === '全部' || row[3] === filterCategory)
-              .sort((a, b) => Number(a[2]) - Number(b[2]))
+          .sort((a, b) => Number(b[2]) - Number(a[2]))
         : [];
 
       const filteredTotal = filteredRows.reduce((sum, row) => sum + Number(row[5]), 0);
@@ -283,7 +283,7 @@
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="bg-white rounded-2xl p-6 shadow-sm">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="font-bold text-gray-700">消費明細</h3>
