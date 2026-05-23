@@ -213,15 +213,30 @@
         document.body.appendChild(script);
       };
 
-      const summary = data ? data.reduce((acc, row) => {
+      // 篩選出共同花費（付款方式為 "現金" 或 "信用卡"）
+      const commonRows = data ? data.filter(row => row[6] === "現金" || row[6] === "信用卡") : [];
+
+      // 統計結果（只加總共同花費）
+      const summary = commonRows.reduce((acc, row) => {
         const cat = row[3];
         const amt = row[5];
         acc[cat] = (acc[cat] || 0) + Number(amt);
         return acc;
-      }, {}) : {};
+      }, {});
 
+      // 庭的支出 (共同)
+      const tingTotal = commonRows.filter(row => row[7] === "庭").reduce((sum, row) => sum + Number(row[5]), 0);
+
+      // 珊的支出 (共同)
+      const shanTotal = commonRows.filter(row => row[7] === "珊").reduce((sum, row) => sum + Number(row[5]), 0);
+
+      // 共同總支出
+      const grandTotal = tingTotal + shanTotal;
+
+      // 提取當月有消費記錄的獨特項目，供篩選選單使用
       const uniqueCategories = data ? Array.from(new Set(data.map(row => row[3]))) : [];
 
+      // 根據篩選器過濾消費明細（明細依然保留所有，包括 -自 方便查閱），並以日排序
       const filteredRows = data
         ? data.filter(row => filterCategory === '全部' || row[3] === filterCategory)
               .sort((a, b) => Number(a[2]) - Number(b[2]))
@@ -253,9 +268,19 @@
                       <span className="font-mono font-bold text-pink-600">{total}</span>
                     </div>
                   ))}
-                  <div className="mt-4 pt-4 border-t-2 border-pink-100 flex justify-between font-bold text-lg text-gray-800">
-                    <span>總支出</span>
-                    <span className="text-pink-700">{Object.values(summary).reduce((a, b) => a + b, 0)}</span>
+                  <div className="mt-4 pt-4 border-t-2 border-pink-100 space-y-2 text-sm font-bold text-gray-700">
+                    <div className="flex justify-between">
+                      <span>庭的支出</span>
+                      <span className="font-mono text-gray-800">{tingTotal}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>珊的支出</span>
+                      <span className="font-mono text-gray-800">{shanTotal}</span>
+                    </div>
+                    <div className="flex justify-between border-t border-gray-100 pt-2 text-lg text-gray-800 font-black">
+                      <span>總計</span>
+                      <span className="text-pink-700 font-mono">{grandTotal}</span>
+                    </div>
                   </div>
                 </div>
                 
@@ -285,7 +310,6 @@
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-pink-500 text-white font-bold text-center">
-                          <th className="p-3 whitespace-nowrap">年/月</th>
                           <th className="p-3 whitespace-nowrap">日</th>
                           <th className="p-3 whitespace-nowrap">項目</th>
                           <th className="p-3 whitespace-nowrap">內容</th>
@@ -297,12 +321,11 @@
                       <tbody className="divide-y divide-gray-100 font-medium">
                         {filteredRows.length === 0 ? (
                           <tr>
-                            <td colSpan="7" className="p-8 text-center text-gray-400 font-bold">無此項目的消費記錄</td>
+                            <td colSpan="6" className="p-8 text-center text-gray-400 font-bold">無此項目的消費記錄</td>
                           </tr>
                         ) : (
                           filteredRows.map((row, i) => (
                             <tr key={i} className="hover:bg-pink-50/30 text-gray-700 text-center">
-                              <td className="p-3 whitespace-nowrap font-mono">{row[1]}</td>
                               <td className="p-3 whitespace-nowrap font-mono">{row[2]}</td>
                               <td className="p-3 whitespace-nowrap">{row[3]}</td>
                               <td className="p-3 max-w-[120px] truncate">{row[4]}</td>
