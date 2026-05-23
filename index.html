@@ -42,7 +42,8 @@
         CheckCircle2: ( <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ),
         ChevronLeft: ( <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="15 18 9 12 15 6"></polyline></svg> ),
         ChevronRight: ( <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"></polyline></svg> ),
-        Loader: ( <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${className} animate-spin`}><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg> )
+        Loader: ( <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`${className} animate-spin`}><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg> ),
+        History: ( <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> )
       };
       return icons[name] || null;
     };
@@ -87,13 +88,75 @@
       );
     };
 
+    const ReportPage = ({ setView, apiUrl }) => {
+      const [yearMonth, setYearMonth] = React.useState(`${new Date().getFullYear()}/${String(new Date().getMonth() + 1).padStart(2, '0')}`);
+      const [data, setData] = React.useState(null);
+      const [loading, setLoading] = React.useState(false);
+
+      const handleQuery = () => {
+        setLoading(true);
+        fetch(`${apiUrl}?action=getReport&yearMonth=${yearMonth}`)
+          .then(res => res.json())
+          .then(res => { setData(res); setLoading(false); })
+          .catch(() => setLoading(false));
+      };
+
+      const summary = data ? data.reduce((acc, row) => {
+        const cat = row[3];
+        const amt = row[5];
+        acc[cat] = (acc[cat] || 0) + Number(amt);
+        return acc;
+      }, {}) : {};
+
+      return (
+        <div className="min-h-screen py-6 px-4">
+          <div className="max-w-md mx-auto space-y-4">
+            <button onClick={() => setView('input')} className="text-pink-500 font-bold flex items-center mb-2"><Icon name="ChevronLeft" /> 回記帳頁</button>
+            <div className="bg-white rounded-2xl p-6 shadow-sm">
+              <input type="text" value={yearMonth} onChange={(e) => setYearMonth(e.target.value)} className="w-full p-4 bg-gray-50 rounded-xl font-mono text-xl font-bold text-center border-2 border-transparent focus:border-pink-500" />
+              <button onClick={handleQuery} className="w-full mt-4 py-4 bg-pink-500 text-white rounded-xl font-bold active:scale-95 transition-all">{loading ? "查詢中..." : "開始查詢"}</button>
+            </div>
+            {data && (
+              <div className="space-y-4">
+                <div className="bg-white rounded-2xl p-6 shadow-sm">
+                  <h3 className="font-bold text-gray-700 mb-4 text-center">統計結果</h3>
+                  {Object.entries(summary).map(([cat, total]) => (
+                    <div key={cat} className="flex justify-between py-2 border-b border-gray-50">
+                      <span className="font-bold text-gray-600">{cat}</span>
+                      <span className="font-mono font-bold text-pink-600">{total}</span>
+                    </div>
+                  ))}
+                  <div className="mt-4 pt-4 border-t-2 border-pink-100 flex justify-between font-bold text-lg text-gray-800">
+                    <span>總支出</span>
+                    <span className="text-pink-700">{Object.values(summary).reduce((a, b) => a + b, 0)}</span>
+                  </div>
+                </div>
+                <div className="bg-white rounded-2xl p-6 shadow-sm">
+                  <h3 className="font-bold text-gray-700 mb-4 text-center">消費明細</h3>
+                  <div className="space-y-2">
+                    {data.sort((a,b) => a[2] - b[2]).map((row, i) => (
+                      <div key={i} className="flex justify-between text-sm border-b pb-2">
+                        <span className="text-gray-500">{row[2]}日 {row[3]}</span>
+                        <span className="font-bold">{row[5]}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
     const App = () => {
       const [authStatus, setAuthStatus] = React.useState('loading'); 
       const [apiToken, setApiToken] = React.useState("");
       const [status, setStatus] = React.useState('idle');
       const [showCalendar, setShowCalendar] = React.useState(false);
+      const [view, setView] = React.useState('input'); 
       
-      const apiUrl = 'https://script.google.com/macros/s/AKfycbw-Ksdto1jKVF2m6sQnOt94TjQxGeJDJT-IYodm5KuAGXWxasgR-E51VGC_v4uAFJnF/exec';
+      const apiUrl = 'https://script.google.com/macros/s/AKfycbxyB9Z2sJHxJ3533aqEYnCxMecQShD5nUBBsfYsJpgeM2aPOXTMKU44gwM8IS7M9eYU/exec';
 
       const getTodayString = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
       const [fullDate, setFullDate] = React.useState(getTodayString());
@@ -156,46 +219,10 @@
 
       const updateField = (name, value) => setFormData(prev => ({ ...prev, [name]: value }));
 
-      if (authStatus === 'loading') {
-        return (
-          <div className="min-h-screen flex items-center justify-center bg-[#FCE4EC] text-pink-700 font-bold px-10 text-center">
-            <div className="space-y-6">
-              <Icon name="Loader" className="w-16 h-16 mx-auto text-pink-600" />
-              <div className="space-y-2">
-                <p className="tracking-[0.2em] uppercase italic text-xl font-black">正在安全驗證中...</p>
-                <p className="text-xs text-slate-400 font-medium tracking-widest">正在連線至 Google 伺服器</p>
-              </div>
-            </div>
-          </div>
-        );
-      }
-
-      if (authStatus === 'denied') {
-        return (
-          <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-400 font-bold p-10 text-center">
-            <div className="space-y-8 max-w-sm">
-              <div className="text-8xl">🚧</div>
-              <p className="tracking-[0.3em] uppercase text-sm text-slate-700 font-bold">System Under Maintenance</p>
-              <p className="text-[10px] opacity-50 tracking-widest font-mono font-black uppercase">請確認網址末端 ID 是否正確</p>
-
-            </div>
-          </div>
-        );
-      }
-
-      if (status === 'success') {
-        return (
-          <div className="flex items-start justify-center min-h-[600px] h-[80vh] max-w-md mx-auto p-4 transition-all">
-            <div ref={successRef} className="bg-white rounded-3xl p-10 text-center shadow-xl w-full animate-in zoom-in duration-300">
-              <div className="bg-green-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Icon name="CheckCircle2" className="w-12 h-12 text-green-600" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-800">記錄成功！</h2>
-              <button onClick={() => setStatus('idle')} className="mt-8 w-full py-4 bg-pink-500 text-white rounded-2xl font-bold shadow-lg shadow-pink-100 transition-all active:scale-95 cursor-pointer">繼續記下一筆 ✨</button>
-            </div>
-          </div>
-        );
-      }
+      if (authStatus === 'loading') return <div className="min-h-screen flex items-center justify-center bg-[#FCE4EC]"><Icon name="Loader" className="w-16 h-16 text-pink-600" /></div>;
+      if (authStatus === 'denied') return <div className="min-h-screen flex items-center justify-center bg-slate-50 font-bold p-10 text-center">🚧 System Under Maintenance</div>;
+      if (status === 'success') return <div className="flex items-start justify-center min-h-[600px] h-[80vh] max-w-md mx-auto p-4"><div ref={successRef} className="bg-white rounded-3xl p-10 text-center shadow-xl w-full"><div className="bg-green-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6"><Icon name="CheckCircle2" className="w-12 h-12 text-green-600" /></div><h2 className="text-2xl font-bold text-gray-800">記錄成功！</h2><button onClick={() => setStatus('idle')} className="mt-8 w-full py-4 bg-pink-500 text-white rounded-2xl font-bold shadow-lg shadow-pink-100 transition-all active:scale-95 cursor-pointer">繼續記下一筆 ✨</button></div></div>;
+      if (view === 'report') return <ReportPage setView={setView} apiUrl={apiUrl} />;
 
       return (
         <div className="min-h-screen py-6 px-4 text-gray-800 pb-32">
@@ -203,79 +230,37 @@
             <div className="bg-white rounded-2xl shadow-sm border-t-8 border-pink-500 p-6 relative overflow-hidden text-center">
               <h1 className="text-2xl font-bold text-gray-800 tracking-tight">養成記帳好習慣!!</h1>
               <p className="text-gray-500 mt-1 text-sm font-medium">今天花了多少呢？</p>
+              <button onClick={() => setView('report')} className="absolute bottom-4 right-4 p-3 bg-pink-100 rounded-full text-pink-600 hover:bg-pink-200 transition-all shadow-sm">
+                <Icon name="History" className="w-5 h-5" />
+              </button>
             </div>
-
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* 修正：將 p-6 改為 px-8 py-7 達成內容內縮效果 */}
               <section className={`bg-white rounded-2xl px-8 py-7 shadow-sm border-2 border-transparent relative transition-all ${showCalendar ? 'z-[50]' : 'z-20'}`}>
-                <label className="block font-bold mb-3 flex items-center text-gray-700 text-sm">
-                  <Icon name="Calendar" className="w-4 h-4 mr-2 text-pink-500" /> 交易日期 <span className="text-pink-500 ml-1 font-black">*</span>
-                </label>
-                <button type="button" onClick={() => setShowCalendar(true)} className="w-full p-4 bg-pink-50 rounded-2xl border border-pink-50 text-pink-700 font-bold outline-none text-lg text-center active:scale-95 transition-all cursor-pointer">
-                  {fullDate.replace(/-/g, ' / ')}
-                </button>
+                <label className="block font-bold mb-3 flex items-center text-gray-700 text-sm"><Icon name="Calendar" className="w-4 h-4 mr-2 text-pink-500" /> 交易日期 <span className="text-pink-500 ml-1 font-black">*</span></label>
+                <button type="button" onClick={() => setShowCalendar(true)} className="w-full p-4 bg-pink-50 rounded-2xl border border-pink-50 text-pink-700 font-bold outline-none text-lg text-center active:scale-95 transition-all cursor-pointer">{fullDate.replace(/-/g, ' / ')}</button>
                 {showCalendar && <CustomCalendar selectedDate={fullDate} onSelect={setFullDate} onClose={() => setShowCalendar(false)} />}
               </section>
-
               <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
-                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm">
-                  <Icon name="User" className="w-4 h-4 mr-2 text-pink-500" /> 是誰花的？ <span className="text-pink-500 ml-1 font-black">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {["庭", "珊"].map(u => (
-                    <button key={u} type="button" onClick={() => updateField('user', u)} className={`p-4 rounded-xl border transition-all font-bold text-lg active:scale-90 cursor-pointer ${formData.user === u ? 'bg-pink-100 border-pink-400 text-pink-700 shadow-sm scale-95' : 'bg-gray-50 border-gray-50 text-gray-500'}`}>{u}</button>
-                  ))}
-                </div>
+                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm"><Icon name="User" className="w-4 h-4 mr-2 text-pink-500" /> 是誰花的？ <span className="text-pink-500 ml-1 font-black">*</span></label>
+                <div className="grid grid-cols-2 gap-3">{["庭", "珊"].map(u => (<button key={u} type="button" onClick={() => updateField('user', u)} className={`p-4 rounded-xl border transition-all font-bold text-lg active:scale-90 cursor-pointer ${formData.user === u ? 'bg-pink-100 border-pink-400 text-pink-700 shadow-sm scale-95' : 'bg-gray-50 border-gray-50 text-gray-500'}`}>{u}</button>))}</div>
               </section>
-
               <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
-                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm">
-                  <Icon name="Tag" className="w-4 h-4 mr-2 text-pink-500" /> 項目 <span className="text-pink-500 ml-1 font-black">*</span>
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {categories.map(c => (
-                    <label key={c} className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all cursor-pointer text-center space-y-1 active:scale-90 ${formData.category === c ? 'bg-pink-100 border-pink-400 shadow-sm scale-95' : 'bg-gray-50 border-gray-50'}`}>
-                      <input required type="radio" name="category" checked={formData.category === c} onChange={() => updateField('category', c)} className="hidden" />
-                      <span className={`text-lg font-bold ${formData.category === c ? 'text-pink-700' : 'text-gray-500'}`}>{c}</span>
-                    </label>
-                  ))}
-                </div>
+                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm"><Icon name="Tag" className="w-4 h-4 mr-2 text-pink-500" /> 項目 <span className="text-pink-500 ml-1 font-black">*</span></label>
+                <div className="grid grid-cols-3 gap-2">{categories.map(c => (<label key={c} className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all cursor-pointer text-center space-y-1 active:scale-90 ${formData.category === c ? 'bg-pink-100 border-pink-400 shadow-sm scale-95' : 'bg-gray-50 border-gray-50'}`}><input required type="radio" name="category" checked={formData.category === c} onChange={() => updateField('category', c)} className="hidden" /><span className={`text-lg font-bold ${formData.category === c ? 'text-pink-700' : 'text-gray-500'}`}>{c}</span></label>))}</div>
               </section>
-
               <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
-                <label className="block font-bold mb-2 flex items-center text-gray-700 text-sm">
-                  <Icon name="DollarSign" className="w-4 h-4 mr-2 text-pink-500" /> 金額 <span className="text-pink-500 ml-1 font-black">*</span>
-                </label>
+                <label className="block font-bold mb-2 flex items-center text-gray-700 text-sm"><Icon name="DollarSign" className="w-4 h-4 mr-2 text-pink-500" /> 金額 <span className="text-pink-500 ml-1 font-black">*</span></label>
                 <input required type="number" inputMode="decimal" placeholder="0" value={formData.amount} onChange={(e) => updateField('amount', e.target.value)} onWheel={(e) => e.target.blur()} className="w-full border-b-2 border-gray-100 py-3 px-4 focus:border-pink-500 outline-none transition-all text-3xl font-mono font-bold text-pink-600 bg-transparent placeholder:text-pink-100" />
               </section>
-
               <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
-                <label className="block font-bold mb-2 flex items-center text-gray-700 text-sm">
-                  <Icon name="PenTool" className="w-4 h-4 mr-2 text-pink-500" /> 內容 <span className="text-pink-500 ml-1 font-black">*</span>
-                </label>
+                <label className="block font-bold mb-2 flex items-center text-gray-700 text-sm"><Icon name="PenTool" className="w-4 h-4 mr-2 text-pink-500" /> 內容 <span className="text-pink-500 ml-1 font-black">*</span></label>
                 <input required type="text" placeholder="備註..." value={formData.content} onChange={(e) => updateField('content', e.target.value)} className="w-full border-b-2 border-gray-100 py-3 px-4 focus:border-pink-500 outline-none text-lg text-pink-700 font-bold placeholder:text-pink-100" />
               </section>
-
               <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
-                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm">
-                  <Icon name="CreditCard" className="w-4 h-4 mr-2 text-pink-500" /> 付款方式 <span className="text-pink-500 ml-1 font-black">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  {payments.map(p => (
-                    <label key={p} className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all cursor-pointer text-center active:scale-90 ${formData.payment === p ? 'bg-pink-100 border-pink-400 shadow-sm scale-95' : 'bg-gray-50 border-gray-50 text-gray-400'}`}>
-                      <input required type="radio" name="payment" checked={formData.payment === p} onChange={() => updateField('payment', p)} className="hidden" />
-                      <span className={`text-lg font-bold ${formData.payment === p ? 'text-pink-700' : 'text-gray-500'}`}>{p}</span>
-                    </label>
-                  ))}
-                </div>
+                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm"><Icon name="CreditCard" className="w-4 h-4 mr-2 text-pink-500" /> 付款方式 <span className="text-pink-500 ml-1 font-black">*</span></label>
+                <div className="grid grid-cols-2 gap-3">{payments.map(p => (<label key={p} className={`flex flex-col items-center justify-center p-4 rounded-xl border transition-all cursor-pointer text-center active:scale-90 ${formData.payment === p ? 'bg-pink-100 border-pink-400 shadow-sm scale-95' : 'bg-gray-50 border-gray-50 text-gray-400'}`}><input required type="radio" name="payment" checked={formData.payment === p} onChange={() => updateField('payment', p)} className="hidden" /><span className={`text-lg font-bold ${formData.payment === p ? 'text-pink-700' : 'text-gray-500'}`}>{p}</span></label>))}</div>
               </section>
-
-              <div className="pt-4">
-                <button type="submit" disabled={status === 'loading'} className={`w-full py-5 rounded-3xl font-bold text-white shadow-xl flex items-center justify-center space-x-3 transition-all active:scale-95 cursor-pointer ${status === 'loading' ? 'bg-pink-200' : 'bg-[#E91E63] shadow-pink-200 hover:bg-[#D81B60]'}`}>
-                  {status === 'loading' ? <Icon name="Loader" className="w-6 h-6 animate-spin" /> : <Icon name="CheckCircle2" className="w-6 h-6" />}
-                  <span className="text-xl tracking-widest uppercase font-bold">{status === 'loading' ? '傳送中...' : '送出記錄'}</span>
-                </button>
-              </div>
+              <div className="pt-4"><button type="submit" className="w-full py-5 rounded-3xl font-bold text-white shadow-xl flex items-center justify-center space-x-3 transition-all active:scale-95 cursor-pointer bg-[#E91E63] shadow-pink-200 hover:bg-[#D81B60]"><Icon name="CheckCircle2" className="w-6 h-6" /><span className="text-xl tracking-widest uppercase font-bold">送出記錄</span></button></div>
             </form>
           </div>
         </div>
