@@ -185,6 +185,7 @@
       const [showCalendar, setShowCalendar] = React.useState(false);
       const [data, setData] = React.useState(null);
       const [loading, setLoading] = React.useState(false);
+      const [filterCategory, setFilterCategory] = React.useState('全部');
 
       const handleQuery = () => {
         setLoading(true);
@@ -219,6 +220,15 @@
         return acc;
       }, {}) : {};
 
+      const uniqueCategories = data ? Array.from(new Set(data.map(row => row[3]))) : [];
+
+      const filteredRows = data
+        ? data.filter(row => filterCategory === '全部' || row[3] === filterCategory)
+              .sort((a, b) => Number(a[2]) - Number(b[2]))
+        : [];
+
+      const filteredTotal = filteredRows.reduce((sum, row) => sum + Number(row[5]), 0);
+
       return (
         <div className="min-h-screen py-6 px-4">
           <div className="max-w-md mx-auto space-y-4">
@@ -248,15 +258,62 @@
                     <span className="text-pink-700">{Object.values(summary).reduce((a, b) => a + b, 0)}</span>
                   </div>
                 </div>
+                
                 <div className="bg-white rounded-2xl p-6 shadow-sm">
-                  <h3 className="font-bold text-gray-700 mb-4 text-center">消費明細</h3>
-                  <div className="space-y-2">
-                    {data.sort((a, b) => a[2] - b[2]).map((row, i) => (
-                      <div key={i} className="flex justify-between text-sm border-b pb-2">
-                        <span className="text-gray-500">{row[2]}日 {row[3]}</span>
-                        <span className="font-bold">{row[5]}</span>
-                      </div>
-                    ))}
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="font-bold text-gray-700">消費明細</h3>
+                    <div>
+                      <select
+                        value={filterCategory}
+                        onChange={(e) => setFilterCategory(e.target.value)}
+                        className="bg-pink-50 text-pink-700 border border-pink-100 rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-pink-300 cursor-pointer"
+                      >
+                        <option value="全部">全部項目</option>
+                        {uniqueCategories.map(cat => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="text-[10px] text-gray-400 font-bold mb-3 flex justify-between px-1">
+                    <span>顯示篩選後資料：{filteredRows.length} 筆</span>
+                    <span className="text-pink-500 font-extrabold">合計金額：{filteredTotal} 元</span>
+                  </div>
+
+                  <div className="overflow-x-auto border border-gray-100 rounded-xl">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-pink-500 text-white font-bold text-center">
+                          <th className="p-3 whitespace-nowrap">年/月</th>
+                          <th className="p-3 whitespace-nowrap">日</th>
+                          <th className="p-3 whitespace-nowrap">項目</th>
+                          <th className="p-3 whitespace-nowrap">內容</th>
+                          <th className="p-3 pr-4 whitespace-nowrap text-right">金額</th>
+                          <th className="p-3 whitespace-nowrap">方式</th>
+                          <th className="p-3 whitespace-nowrap">誰</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 font-medium">
+                        {filteredRows.length === 0 ? (
+                          <tr>
+                            <td colSpan="7" className="p-8 text-center text-gray-400 font-bold">無此項目的消費記錄</td>
+                          </tr>
+                        ) : (
+                          filteredRows.map((row, i) => (
+                            <tr key={i} className="hover:bg-pink-50/30 text-gray-700 text-center">
+                              <td className="p-3 whitespace-nowrap font-mono">{row[1]}</td>
+                              <td className="p-3 whitespace-nowrap font-mono">{row[2]}</td>
+                              <td className="p-3 whitespace-nowrap">{row[3]}</td>
+                              <td className="p-3 max-w-[120px] truncate">{row[4]}</td>
+                              <td className="p-3 pr-4 whitespace-nowrap text-right font-mono font-bold text-pink-600">{row[5]}</td>
+                              <td className="p-3 whitespace-nowrap text-gray-500 text-[10px]">{row[6]}</td>
+                              <td className="p-3 whitespace-nowrap">{row[7]}</td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
