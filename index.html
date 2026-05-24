@@ -425,6 +425,57 @@
         verifyToken(id);
       }, [verifyToken]);
 
+      const changeView = React.useCallback((newView) => {
+        if (newView === 'report') {
+          if (typeof google !== 'undefined' && google.script && google.script.history) {
+            google.script.history.push({ view: 'report' }, { id: apiToken }, 'report');
+            setView('report');
+          } else {
+            window.history.pushState({ view: 'report' }, '');
+            setView('report');
+          }
+        } else if (newView === 'input') {
+          const isGas = typeof google !== 'undefined' && google.script && google.script.history;
+          const isAtReport = isGas ? (view === 'report') : (view === 'report'); // 兩者皆為 report 狀態下回退
+          if (isAtReport) {
+            window.history.back();
+          } else {
+            setView('input');
+          }
+        } else {
+          setView(newView);
+        }
+      }, [view, apiToken]);
+
+      React.useEffect(() => {
+        if (typeof google !== 'undefined' && google.script && google.script.history) {
+          google.script.history.setChangeHandler((event) => {
+            if (event.state && event.state.view) {
+              setView(event.state.view);
+            } else if (event.location && event.location.hash === 'report') {
+              setView('report');
+            } else {
+              setView('input');
+            }
+          });
+        } else {
+          // 非 GAS 環境下，初始化首頁的歷史狀態，並監聽 popstate
+          window.history.replaceState({ view: 'input' }, '');
+          
+          const handlePopState = (event) => {
+            if (event.state && event.state.view) {
+              setView(event.state.view);
+            } else {
+              setView('input');
+            }
+          };
+          window.addEventListener('popstate', handlePopState);
+          return () => {
+            window.removeEventListener('popstate', handlePopState);
+          };
+        }
+      }, []);
+
       React.useEffect(() => { if (status === 'success' && successRef.current) successRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [status]);
 
       const handleSubmit = async (e) => {
@@ -525,7 +576,7 @@
       }
 
       if (view === 'report') {
-        return <ReportPage setView={setView} apiUrl={apiUrl} />;
+        return <ReportPage setView={changeView} apiUrl={apiUrl} />;
       }
 
       return (
@@ -534,7 +585,7 @@
             <div className="bg-white rounded-2xl shadow-sm border-t-8 border-pink-500 p-6 relative overflow-hidden text-center">
               <h1 className="text-2xl font-bold text-gray-800 tracking-tight">養成記帳好習慣!!</h1>
               <p className="text-gray-500 mt-1 text-sm font-medium">今天花了多少呢？</p>
-              <button onClick={() => setView('report')} className="absolute bottom-4 right-4 p-3 bg-pink-100 rounded-full text-pink-600 hover:bg-pink-200 transition-all shadow-sm">
+              <button onClick={() => changeView('report')} className="absolute bottom-4 right-4 p-3 bg-pink-100 rounded-full text-pink-600 hover:bg-pink-200 transition-all shadow-sm">
                 <Icon name="History" className="w-5 h-5" />
               </button>
             </div>
