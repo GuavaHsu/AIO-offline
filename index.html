@@ -356,6 +356,7 @@
     const App = () => {
       const [authStatus, setAuthStatus] = React.useState('loading');
       const [apiToken, setApiToken] = React.useState("");
+      const [inputToken, setInputToken] = React.useState("");
       const [status, setStatus] = React.useState('idle');
       const [showCalendar, setShowCalendar] = React.useState(false);
       const [view, setView] = React.useState('input');
@@ -370,6 +371,47 @@
       const categories = ["食物", "日用", "交通", "車車", "衣物", "寵物", "電器", "運動", "教育", "娛樂", "醫療", "禮物", "其他"];
       const payments = ["現金", "現金-自", "信用卡", "信用卡-自"];
 
+      const verifyToken = React.useCallback((idToVerify) => {
+        if (!idToVerify) return;
+        const cleanedId = idToVerify.replace(/["']/g, "").trim();
+        setAuthStatus('loading');
+        
+        let isMounted = true;
+        let timeoutId;
+        
+        window.onVerifyResult = (res) => {
+          if (!isMounted) return;
+          if (timeoutId) clearTimeout(timeoutId);
+          if (res && res.auth === 'OK') {
+            setApiToken(cleanedId);
+            localStorage.setItem('api_token_id', cleanedId);
+            setTimeout(() => { if (isMounted) setAuthStatus('authorized'); }, 100);
+          } else {
+            localStorage.removeItem('api_token_id');
+            if (isMounted) {
+              setAuthStatus('denied');
+              alert('驗證失敗，請確認金鑰是否正確！');
+            }
+          }
+          const s = document.getElementById('v-script');
+          if (s) s.remove();
+        };
+
+        timeoutId = setTimeout(() => {
+          if (isMounted) {
+            setAuthStatus('denied');
+            alert('連線逾時，請稍後再試！');
+          }
+          const s = document.getElementById('v-script');
+          if (s) s.remove();
+        }, 8000);
+
+        const script = document.createElement('script');
+        script.id = 'v-script';
+        script.src = `${apiUrl}?action=verify&id=${encodeURIComponent(cleanedId)}&callback=onVerifyResult&_t=${Date.now()}`;
+        document.body.appendChild(script);
+      }, [apiUrl]);
+
       React.useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         let id = params.get('id');
@@ -380,30 +422,8 @@
           setAuthStatus('denied');
           return;
         }
-        id = id.replace(/["']/g, "").trim();
-        let isMounted = true;
-        let timeoutId;
-        window.onVerifyResult = (res) => {
-          if (!isMounted) return;
-          if (timeoutId) clearTimeout(timeoutId);
-          if (res && res.auth === 'OK') {
-            setApiToken(id);
-            localStorage.setItem('api_token_id', id);
-            setTimeout(() => { if (isMounted) setAuthStatus('authorized'); }, 100);
-          } else {
-            localStorage.removeItem('api_token_id');
-            if (isMounted) setAuthStatus('denied');
-          }
-          const s = document.getElementById('v-script');
-          if (s) s.remove();
-        };
-        timeoutId = setTimeout(() => { if (isMounted && authStatus === 'loading') setAuthStatus('denied'); }, 5000);
-        const script = document.createElement('script');
-        script.id = 'v-script';
-        script.src = `${apiUrl}?action=verify&id=${encodeURIComponent(id)}&callback=onVerifyResult&_t=${Date.now()}`;
-        document.body.appendChild(script);
-        return () => { isMounted = false; if (timeoutId) clearTimeout(timeoutId); };
-      }, []);
+        verifyToken(id);
+      }, [verifyToken]);
 
       React.useEffect(() => { if (status === 'success' && successRef.current) successRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [status]);
 
@@ -448,12 +468,43 @@
       }
 
       if (authStatus === 'denied') {
+        const handleManualLogin = (e) => {
+          e.preventDefault();
+          if (!inputToken.trim()) return;
+          verifyToken(inputToken.trim());
+        };
+
         return (
-          <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-400 font-bold p-10 text-center">
-            <div className="space-y-8 max-w-sm">
-              <div className="text-8xl">🚧</div>
-              <p className="tracking-[0.3em] uppercase text-sm text-slate-700 font-bold">System Under Maintenance</p>
-              <p className="text-[10px] opacity-50 tracking-widest font-mono font-black uppercase">請確認網址末端 ID 是否正確</p>
+          <div className="min-h-screen flex items-center justify-center bg-[#FCE4EC] px-6 py-12">
+            <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-xl space-y-6 border border-pink-100 text-center animate-in fade-in duration-300">
+              <div className="text-6xl animate-bounce">🔑</div>
+              <div className="space-y-2">
+                <h2 className="text-2xl font-black text-pink-600 tracking-tight">需要授權金鑰</h2>
+                <p className="text-sm text-gray-500 font-medium">請輸入您的帳號金鑰 (ID) 以載入記帳系統</p>
+              </div>
+              <form onSubmit={handleManualLogin} className="space-y-4 text-left">
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 pl-1">授權金鑰 / ID</label>
+                  <input
+                    required
+                    type="password"
+                    placeholder="請貼上或輸入金鑰..."
+                    value={inputToken}
+                    onChange={(e) => setInputToken(e.target.value)}
+                    className="w-full border-2 border-gray-100 hover:border-pink-200 focus:border-pink-500 rounded-2xl py-4 px-5 outline-none transition-all text-base font-mono font-bold text-gray-700 bg-gray-50 placeholder:text-gray-300"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-4 rounded-2xl font-bold text-white bg-pink-500 hover:bg-pink-600 shadow-lg shadow-pink-100 transition-all active:scale-95 cursor-pointer text-center text-lg tracking-widest"
+                >
+                  確認驗證 🚀
+                </button>
+              </form>
+              <div className="text-[10px] text-gray-400 font-medium leading-relaxed pt-2 border-t border-gray-50">
+                驗證成功後，此裝置將自動記憶金鑰，<br />
+                下次即可直接開啟使用。
+              </div>
             </div>
           </div>
         );
