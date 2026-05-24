@@ -1,4 +1,4 @@
-const CACHE_NAME = 'accounting-pwa-v1';
+const CACHE_NAME = 'accounting-pwa-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
