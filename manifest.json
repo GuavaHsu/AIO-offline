@@ -1,6 +1,6 @@
 {
   "name": "養成記帳好習慣",
-  "short_name": "記帳好習慣",
+  "short_name": "養成記帳好習慣",
   "description": "幫助你養成每天記帳好習慣的小工具",
   "start_url": "./index.html",
   "display": "standalone",
