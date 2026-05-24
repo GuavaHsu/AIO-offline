@@ -375,10 +375,10 @@
         if (!idToVerify) return;
         const cleanedId = idToVerify.replace(/["']/g, "").trim();
         setAuthStatus('loading');
-        
+
         let isMounted = true;
         let timeoutId;
-        
+
         window.onVerifyResult = (res) => {
           if (!isMounted) return;
           if (timeoutId) clearTimeout(timeoutId);
