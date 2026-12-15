@@ -2309,7 +2309,6 @@
                             <div className="text-gray-400 text-[10px] mb-1">目前儲存於此裝置的資料量：</div>
                             <div className="flex justify-between"><span>💰 記帳本紀錄</span><span className="font-mono text-pink-600">{expenseCount} 筆</span></div>
                             <div className="flex justify-between"><span>🍺 微醺時光紀錄</span><span className="font-mono text-amber-700">{wineCount} 筆</span></div>
-                            <div className="flex justify-between"><span>🌸 生理期週期紀錄</span><span className="font-mono text-rose-600">{periodCount} 筆</span></div>
                         </div>
 
                         <p className="text-[11px] text-gray-400 leading-relaxed">
@@ -2354,7 +2353,6 @@
             const getInitialTab = () => {
                 const tab = new URLSearchParams(window.location.search).get('tab');
                 if (tab === 'wine') return 'wine';
-                if (tab === 'period') return 'period';
                 return 'expense';
             };
             const [activeTab, setActiveTab] = React.useState(getInitialTab);
@@ -2396,16 +2394,6 @@
                             >
                                 <span>🍺</span>
                                 <span>微醺時光</span>
-                            </button>
-                            <button
-                                onClick={() => setActiveTab('period')}
-                                className={`flex-1 py-3 px-2 sm:px-3 rounded-2xl font-bold text-xs sm:text-sm tracking-wider transition-all duration-300 flex items-center justify-center space-x-1 cursor-pointer ${activeTab === 'period'
-                                    ? 'bg-rose-600 text-white shadow-md scale-[1.02]'
-                                    : 'text-gray-600 hover:text-rose-600 bg-transparent'
-                                    }`}
-                            >
-                                <span>🌸</span>
-                                <span>生理期日誌</span>
                             </button>
                             <button
                                 onClick={() => setShowGlobalBackup(true)}
