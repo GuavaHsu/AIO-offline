@@ -2221,17 +2221,7 @@
                         version: 1,
                         exportDate: new Date().toISOString(),
                         expense: JSON.parse(safeStorage.getItem(STORAGE_KEYS.EXPENSE) || "[]"),
-                        wine: JSON.parse(safeStorage.getItem(STORAGE_KEYS.WINE) || "[]"),
-                        period: {
-                            periods: JSON.parse(safeStorage.getItem(STORAGE_KEYS.PERIOD_RANGES) || "[]"),
-                            notes: JSON.parse(safeStorage.getItem(STORAGE_KEYS.PERIOD_NOTES) || "{}"),
-                            settings: {
-                                useDefaultParams: JSON.parse(safeStorage.getItem(STORAGE_KEYS.PERIOD_USE_DEFAULT) || "true"),
-                                cycleLength: Number(safeStorage.getItem(STORAGE_KEYS.PERIOD_CYCLE_LEN) || 28),
-                                periodDuration: Number(safeStorage.getItem(STORAGE_KEYS.PERIOD_DURATION) || 6),
-                                showFertileWindow: JSON.parse(safeStorage.getItem(STORAGE_KEYS.PERIOD_SHOW_FERTILE) || "true")
-                            }
-                        }
+                        wine: JSON.parse(safeStorage.getItem(STORAGE_KEYS.WINE) || "[]")
                     };
 
                     const blob = new Blob([JSON.stringify(allData, null, 2)], { type: "application/json" });
@@ -2244,7 +2234,7 @@
                     a.click();
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
-                    setNotice({ type: 'success', text: '全機備份檔已下載！包含記帳、微醺與生理期紀錄。' });
+                    setNotice({ type: 'success', text: '全機備份檔已下載！包含記帳與微醺紀錄。' });
                 } catch (e) {
                     setNotice({ type: 'error', text: '匯出失敗：' + e.message });
                 }
@@ -2266,20 +2256,6 @@
                         if (Array.isArray(data.wine)) {
                             safeStorage.setItem(STORAGE_KEYS.WINE, JSON.stringify(data.wine));
                         }
-                        if (data.period) {
-                            if (Array.isArray(data.period.periods)) {
-                                safeStorage.setItem(STORAGE_KEYS.PERIOD_RANGES, JSON.stringify(data.period.periods));
-                            }
-                            if (data.period.notes) {
-                                safeStorage.setItem(STORAGE_KEYS.PERIOD_NOTES, JSON.stringify(data.period.notes));
-                            }
-                            if (data.period.settings) {
-                                safeStorage.setItem(STORAGE_KEYS.PERIOD_USE_DEFAULT, JSON.stringify(data.period.settings.useDefaultParams));
-                                safeStorage.setItem(STORAGE_KEYS.PERIOD_CYCLE_LEN, String(data.period.settings.cycleLength));
-                                safeStorage.setItem(STORAGE_KEYS.PERIOD_DURATION, String(data.period.settings.periodDuration));
-                                safeStorage.setItem(STORAGE_KEYS.PERIOD_SHOW_FERTILE, JSON.stringify(data.period.settings.showFertileWindow));
-                            }
-                        }
                         setNotice({ type: 'success', text: '全機資料還原成功！即將自動重整套用資料...' });
                         setTimeout(() => window.location.reload(), 800);
                     } catch (err) {
@@ -2292,7 +2268,6 @@
 
             const expenseCount = JSON.parse(safeStorage.getItem(STORAGE_KEYS.EXPENSE) || "[]").length;
             const wineCount = JSON.parse(safeStorage.getItem(STORAGE_KEYS.WINE) || "[]").length;
-            const periodCount = JSON.parse(safeStorage.getItem(STORAGE_KEYS.PERIOD_RANGES) || "[]").length;
 
             return (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[300] flex items-center justify-center p-4 animate-in fade-in" onClick={onClose}>
