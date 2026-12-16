@@ -57,7 +57,7 @@
     <!-- 頁面最底部版本更新時間標籤 -->
     <div style="max-width: 28rem; margin: 0.75rem auto 0 auto; display: flex; justify-content: flex-end; padding: 0 16px max(16px, env(safe-area-inset-bottom, 16px)) 16px; pointer-events: none; position: relative; z-index: 10;">
         <div style="background: rgba(250, 250, 250, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #64748b; font-size: 11px; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; padding: 3px 10px; border-radius: 9999px; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: 0 2px 6px rgba(0,0,0,0.03); letter-spacing: 0.04em;">
-            v2026.12.16-Offline-PWA
+            v2026.12.16-Offline-Checked
         </div>
     </div>
 
@@ -286,7 +286,8 @@
                     category: row[3],
                     content: row[4] || "",
                     amount: row[5],
-                    payment: row[6]
+                    payment: row[6],
+                    user: row[7] || "爸爸"
                 });
             };
 
@@ -301,7 +302,7 @@
             };
 
             const handleSaveEdit = () => {
-                if (!editForm || !editForm.amount || !editForm.category) return;
+                if (!editForm || !editForm.amount || !editForm.category || !editForm.user) return;
                 const saved = safeStorage.getItem(STORAGE_KEYS.EXPENSE);
                 const allRecords = saved ? JSON.parse(saved) : [];
 
@@ -314,7 +315,8 @@
                             category: editForm.category,
                             content: editForm.content,
                             amount: Number(editForm.amount),
-                            payment: editForm.payment
+                            payment: editForm.payment,
+                            user: editForm.user
                         };
                     }
                     return r;
@@ -344,6 +346,8 @@
                 return acc;
             }, {});
 
+            const dadTotal = commonRows.filter(row => row[7] === "爸爸").reduce((sum, row) => sum + Number(row[5]), 0);
+            const momTotal = commonRows.filter(row => row[7] === "媽媽").reduce((sum, row) => sum + Number(row[5]), 0);
             const grandTotal = commonRows.reduce((sum, row) => sum + Number(row[5]), 0);
             const uniqueCategories = data ? Array.from(new Set(data.map(row => row[3]))) : [];
 
@@ -388,8 +392,16 @@
                                                 </div>
                                             ))
                                     )}
-                                    <div className="mt-4 pt-3 border-t-2 border-pink-100 text-sm font-bold text-gray-700">
-                                        <div className="flex justify-between text-lg text-gray-800 font-black">
+                                    <div className="mt-4 pt-3 border-t-2 border-pink-100 space-y-2 text-sm font-bold text-gray-700">
+                                        <div className="flex justify-between">
+                                            <span>爸爸的支出</span>
+                                            <span className="font-mono text-gray-800">{dadTotal}</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span>媽媽的支出</span>
+                                            <span className="font-mono text-gray-800">{momTotal}</span>
+                                        </div>
+                                        <div className="flex justify-between border-t border-gray-100 pt-2 text-lg text-gray-800 font-black">
                                             <span>總計</span>
                                             <span className="text-pink-700 font-mono">{grandTotal}</span>
                                         </div>
@@ -427,12 +439,13 @@
                                                     <th className="p-3 whitespace-nowrap">內容</th>
                                                     <th className="p-3 pr-4 whitespace-nowrap text-right">金額</th>
                                                     <th className="p-3 whitespace-nowrap">方式</th>
+                                                    <th className="p-3 whitespace-nowrap">誰</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-gray-100 font-medium">
                                                 {filteredRows.length === 0 ? (
                                                     <tr>
-                                                        <td colSpan="5" className="p-8 text-center text-gray-400 font-bold">無此項目的消費記錄</td>
+                                                        <td colSpan="6" className="p-8 text-center text-gray-400 font-bold">無此項目的消費記錄</td>
                                                     </tr>
                                                 ) : (
                                                     filteredRows.map((row, i) => (
@@ -447,6 +460,7 @@
                                                             <td className="p-3 max-w-[120px] truncate">{row[4]}</td>
                                                             <td className="p-3 pr-4 whitespace-nowrap text-right font-mono font-bold text-pink-600">{row[5]}</td>
                                                             <td className="p-3 whitespace-nowrap text-gray-500 text-[10px]">{row[6]}</td>
+                                                            <td className="p-3 whitespace-nowrap font-bold">{row[7] || "-"}</td>
                                                         </tr>
                                                     ))
                                                 )}
@@ -494,6 +508,28 @@
                                                 onClose={() => setShowEditCalendar(false)}
                                             />
                                         )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-bold mb-2 flex items-center text-gray-700 text-xs sm:text-sm">
+                                            <Icon name="User" className="w-4 h-4 mr-2 text-pink-500" /> 是誰花的？ <span className="text-pink-500 ml-1 font-black">*</span>
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-2.5">
+                                            {["爸爸", "媽媽"].map(u => (
+                                                <button
+                                                    key={u}
+                                                    type="button"
+                                                    onClick={() => setEditForm(prev => ({ ...prev, user: u }))}
+                                                    className={`py-3 rounded-xl border-2 transition-all font-bold text-base active:scale-95 cursor-pointer ${
+                                                        editForm.user === u
+                                                            ? 'bg-pink-100 border-pink-400 text-pink-700 shadow-sm'
+                                                            : 'bg-gray-50 border-gray-100 text-gray-400 hover:bg-pink-50/40'
+                                                    }`}
+                                                >
+                                                    {u}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
 
                                     <div>
@@ -630,7 +666,7 @@
 
             const getTodayString = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
             const [fullDate, setFullDate] = React.useState(getTodayString());
-            const [formData, setFormData] = React.useState({ category: '', amount: '', content: '', payment: '' });
+            const [formData, setFormData] = React.useState({ user: '', category: '', amount: '', content: '', payment: '' });
             const successRef = React.useRef(null);
 
             const categories = ["食物", "日用", "交通", "車車", "衣物", "寵物", "電器", "運動", "教育", "娛樂", "醫療", "禮物", "其他"];
@@ -640,7 +676,7 @@
 
             const handleSubmit = (e) => {
                 e.preventDefault();
-                if (!formData.category || !formData.amount || !formData.payment) return;
+                if (!formData.user || !formData.category || !formData.amount || !formData.payment) return;
 
                 const dateParts = fullDate.split('-');
                 const newRecord = {
@@ -651,7 +687,8 @@
                     category: formData.category,
                     content: formData.content,
                     amount: Number(formData.amount),
-                    payment: formData.payment
+                    payment: formData.payment,
+                    user: formData.user
                 };
 
                 const saved = safeStorage.getItem(STORAGE_KEYS.EXPENSE);
@@ -660,7 +697,7 @@
                 safeStorage.setItem(STORAGE_KEYS.EXPENSE, JSON.stringify(allRecords));
 
                 setStatus('success');
-                setFormData({ category: '', amount: '', content: '', payment: '' });
+                setFormData({ user: '', category: '', amount: '', content: '', payment: '' });
                 setFullDate(getTodayString());
             };
 
@@ -704,6 +741,17 @@
                                     {fullDate.replace(/-/g, ' / ')}
                                 </button>
                                 {showCalendar && <ExpenseCalendar selectedDate={fullDate} onSelect={setFullDate} onClose={() => setShowCalendar(false)} />}
+                            </section>
+
+                            <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
+                                <label className="block font-bold mb-4 flex items-center text-gray-700 text-sm">
+                                    <Icon name="User" className="w-4 h-4 mr-2 text-pink-500" /> 是誰花的？ <span className="text-pink-500 ml-1 font-black">*</span>
+                                </label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    {["爸爸", "媽媽"].map(u => (
+                                        <button key={u} type="button" onClick={() => updateField('user', u)} className={`p-4 rounded-xl border transition-all font-bold text-lg active:scale-90 cursor-pointer ${formData.user === u ? 'bg-pink-100 border-pink-400 text-pink-700 shadow-sm scale-95' : 'bg-gray-50 border-gray-50 text-gray-500'}`}>{u}</button>
+                                    ))}
+                                </div>
                             </section>
 
                             <section className="bg-white rounded-2xl px-8 py-7 shadow-sm">
@@ -905,7 +953,24 @@
                 loadMonthRecords(selectedDate);
             };
 
-            const totalCupsByCat = records.reduce((acc, r) => {
+            const isUserRecord = (r, userName, otherName) => {
+                const userCol = (r.user || "").trim();
+                if (userCol) return userCol === userName;
+                const noteCol = r.note || "";
+                if (noteCol.includes(userName)) return true;
+                if (noteCol.includes(otherName)) return false;
+                return false;
+            };
+
+            const dadRecords = records.filter(r => isUserRecord(r, "爸爸", "媽媽"));
+            const momRecords = records.filter(r => isUserRecord(r, "媽媽", "爸爸"));
+
+            const dadCups = dadRecords.reduce((acc, r) => {
+                acc[r.category] = (acc[r.category] || 0) + (Number(r.cup) || 0);
+                return acc;
+            }, {});
+
+            const momCups = momRecords.reduce((acc, r) => {
                 acc[r.category] = (acc[r.category] || 0) + (Number(r.cup) || 0);
                 return acc;
             }, {});
@@ -930,15 +995,36 @@
                         </div>
 
                         <div className="space-y-4">
-                            <div className="glass-card rounded-[2.5rem] p-6 shadow-sm space-y-4">
-                                <h3 className="font-black text-amber-900 text-center text-xl tracking-wider">當月開心紀錄</h3>
+                            <div className="glass-card rounded-[2.5rem] p-6 shadow-sm space-y-6">
+                                <h3 className="font-black text-amber-900 mb-2 text-center text-xl tracking-wider">當月開心紀錄</h3>
                                 <div className="p-4 rounded-3xl bg-amber-50/40 border border-amber-900/5 space-y-2">
-                                    <div className="space-y-2 pl-1 text-sm font-bold text-amber-900">
-                                        {Object.keys(totalCupsByCat).length === 0 ? (
-                                            <div className="text-amber-900/40 text-xs italic text-center py-2">這個月還沒有開心的紀錄唷</div>
+                                    <h4 className="font-black text-amber-950 text-base border-b border-amber-900/10 pb-1 flex items-center">
+                                        <span className="mr-1">爸爸的紀錄</span>
+                                    </h4>
+                                    <div className="space-y-1.5 pl-1 text-sm font-bold text-amber-900">
+                                        {Object.keys(dadCups).length === 0 ? (
+                                            <div className="text-amber-900/40 text-xs italic">這個月還沒有開心的紀錄唷</div>
                                         ) : (
-                                            Object.entries(totalCupsByCat).map(([cat, cup]) => (
-                                                <div key={cat} className="flex justify-between py-1 border-b border-amber-900/5 last:border-b-0">
+                                            Object.entries(dadCups).map(([cat, cup]) => (
+                                                <div key={cat} className="flex justify-between">
+                                                    <span>{cat}</span>
+                                                    <span className="font-mono">{cup} 杯</span>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="p-4 rounded-3xl bg-amber-50/40 border border-amber-900/5 space-y-2">
+                                    <h4 className="font-black text-amber-950 text-base border-b border-amber-900/10 pb-1 flex items-center">
+                                        <span className="mr-1">媽媽的紀錄</span>
+                                    </h4>
+                                    <div className="space-y-1.5 pl-1 text-sm font-bold text-amber-900">
+                                        {Object.keys(momCups).length === 0 ? (
+                                            <div className="text-amber-900/40 text-xs italic">這個月還沒有開心的紀錄唷</div>
+                                        ) : (
+                                            Object.entries(momCups).map(([cat, cup]) => (
+                                                <div key={cat} className="flex justify-between">
                                                     <span>{cat}</span>
                                                     <span className="font-mono">{cup} 杯</span>
                                                 </div>
@@ -976,6 +1062,7 @@
                                             <tr className="bg-amber-900 text-white font-black text-center">
                                                 <th className="p-2.5 whitespace-nowrap">日</th>
                                                 <th className="p-2.5 whitespace-nowrap">酒類</th>
+                                                <th className="p-2.5 whitespace-nowrap">誰</th>
                                                 <th className="p-2.5 whitespace-nowrap">杯數</th>
                                                 <th className="p-2.5 whitespace-nowrap">總計</th>
                                                 <th className="p-2.5 whitespace-nowrap">備註</th>
@@ -985,13 +1072,14 @@
                                         <tbody className="divide-y divide-amber-900/10 font-bold">
                                             {filteredRows.length === 0 ? (
                                                 <tr>
-                                                    <td colSpan="6" className="p-8 text-center text-amber-900/40 font-black">無此酒類的飲用記錄</td>
+                                                    <td colSpan="7" className="p-8 text-center text-amber-900/40 font-black">無此酒類的飲用記錄</td>
                                                 </tr>
                                             ) : (
                                                 filteredRows.map((row) => (
                                                     <tr key={row.id} className="hover:bg-amber-50/30 text-amber-950 text-center">
                                                         <td className="p-2.5 whitespace-nowrap font-mono">{Number(row.day)}</td>
                                                         <td className="p-2.5 whitespace-nowrap">{row.category}</td>
+                                                        <td className="p-2.5 whitespace-nowrap font-black">{row.user || "-"}</td>
                                                         <td className="p-2.5 whitespace-nowrap">{row.cup}</td>
                                                         <td className="p-2.5 whitespace-nowrap font-mono">{row.total}ml</td>
                                                         <td className="p-2.5 max-w-[100px] truncate">{row.note || "-"}</td>
@@ -1040,7 +1128,7 @@
             const getTodayString = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; };
             const [fullDate, setFullDate] = React.useState(getTodayString());
             const [showCalendar, setShowCalendar] = React.useState(false);
-            const [formData, setFormData] = React.useState({ category: '', cup: 1, volume: 330, note: '' });
+            const [formData, setFormData] = React.useState({ user: '', category: '', cup: 1, volume: 330, note: '' });
             const [status, setStatus] = React.useState('idle');
             const [view, setView] = React.useState('input');
             const successRef = React.useRef(null);
@@ -1061,7 +1149,7 @@
 
             const handleSubmit = (e) => {
                 e.preventDefault();
-                if (!formData.category) return;
+                if (!formData.category || !formData.user) return;
 
                 const dateParts = fullDate.split('-');
                 const newRecord = {
@@ -1070,6 +1158,7 @@
                     yearMonth: `${dateParts[0]}/${dateParts[1]}`,
                     day: dateParts[2],
                     category: formData.category,
+                    user: formData.user,
                     cup: formData.cup,
                     volume: formData.volume,
                     total: totalVolume,
@@ -1082,7 +1171,7 @@
                 safeStorage.setItem(STORAGE_KEYS.WINE, JSON.stringify(allRecords));
 
                 setStatus('success');
-                setFormData({ category: '', cup: 1, volume: 330, note: '' });
+                setFormData({ user: '', category: '', cup: 1, volume: 330, note: '' });
                 setFullDate(getTodayString());
             };
 
@@ -1125,6 +1214,12 @@
                                 <button type="button" onClick={() => setShowCalendar(true)} className="w-full p-4 bg-amber-50/50 rounded-2xl border-2 border-amber-100 text-amber-900 font-black outline-none text-xl shadow-inner text-center calendar-btn cursor-pointer">{fullDate.replace(/-/g, ' / ')}</button>
                                 {showCalendar && <WineCalendar selectedDate={fullDate} onSelect={setFullDate} onClose={() => setShowCalendar(false)} />}
                             </section>
+                            <section className="glass-card rounded-[2.5rem] p-6 shadow-sm border-2 border-transparent text-center font-black">
+                                <label className="text-[14px] font-black text-amber-900 tracking-widest mb-4 flex items-center justify-center"><Icon name="User" className="w-4 h-4 mr-2 text-amber-900" /> 誰喝酒!! <span className="text-red-600 ml-1 font-black">*</span></label>
+                                <div className="grid grid-cols-2 gap-4 font-black">
+                                    {["爸爸", "媽媽"].map(u => (<button key={u} type="button" onClick={() => setFormData(p => ({ ...p, user: u }))} className={`user-card relative py-4 rounded-2xl overflow-hidden flex items-center justify-center font-black text-xl border-2 transition-all active:scale-95 cursor-pointer ${formData.user === u ? 'active' : 'glass-card bg-amber-50/50 border-amber-100 text-amber-900'}`}>{u}</button>))}
+                                </div>
+                            </section>
                             <div className="grid grid-cols-2 gap-4 font-black">
                                 {drinkTypes.map(d => (
                                     <button key={d.name} type="button" onClick={() => handleCategorySelect(d)} className={`drink-card relative h-36 rounded-[2.5rem] overflow-hidden flex flex-col items-center justify-center border-2 border-transparent cursor-pointer ${formData.category === d.name ? 'active' : 'bg-white/40 opacity-90 shadow-sm'}`}>
@@ -1165,7 +1260,7 @@
                                 <span className="text-[11px] font-black uppercase tracking-[0.5em] opacity-40 mb-1 text-amber-500 font-black">TOTAL CONSUMPTION</span>
                                 <div className="text-6xl font-mono font-black tracking-tighter text-amber-50">{totalVolume} <span className="text-xl font-bold opacity-40 ml-1">ml</span></div>
                             </div>
-                            <button type="submit" disabled={!formData.category} className="w-full py-6 rounded-full font-black text-2xl shadow-2xl transition-all active:scale-95 flex items-center justify-center space-x-4 cursor-pointer bg-gradient-to-r from-amber-500 to-orange-600 text-white disabled:opacity-50"><span className="tracking-[0.2em] font-black uppercase italic text-amber-50">乾杯!</span></button>
+                            <button type="submit" disabled={!formData.category || !formData.user} className="w-full py-6 rounded-full font-black text-2xl shadow-2xl transition-all active:scale-95 flex items-center justify-center space-x-4 cursor-pointer bg-gradient-to-r from-amber-500 to-orange-600 text-white disabled:opacity-50"><span className="tracking-[0.2em] font-black uppercase italic text-amber-50">乾杯!</span></button>
                         </form>
                     </div>
                 </div>
