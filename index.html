@@ -5,9 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>生活好習慣 AIO (單機版)</title>
+    <meta name="theme-color" content="#E91E63">
+    <link rel="manifest" href="./manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="生活好習慣">
+    <link rel="apple-touch-icon" href="./icon-192.png">
 
     <!-- 載入 React 18, ReactDOM, Babel 與 Tailwind CSS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -54,7 +57,7 @@
     <!-- 頁面最底部版本更新時間標籤 -->
     <div style="max-width: 28rem; margin: 0.75rem auto 0 auto; display: flex; justify-content: flex-end; padding: 0 16px max(16px, env(safe-area-inset-bottom, 16px)) 16px; pointer-events: none; position: relative; z-index: 10;">
         <div style="background: rgba(250, 250, 250, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #64748b; font-size: 11px; font-weight: 600; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; padding: 3px 10px; border-radius: 9999px; border: 1px solid rgba(148, 163, 184, 0.3); box-shadow: 0 2px 6px rgba(0,0,0,0.03); letter-spacing: 0.04em;">
-            v2026.12.15-Offline
+            v2026.12.16-Offline-PWA
         </div>
     </div>
 
@@ -2396,6 +2399,15 @@
         } catch (error) {
             document.body.innerHTML = `<div style="padding: 2rem; color: #E11D48; font-weight: bold; text-align: center; font-size: 1.2rem;"><h2>React 渲染失敗</h2><p>${error.message}</p></div>`;
             console.error(error);
+        }
+    </script>
+
+    <!-- PWA Service Worker 註冊腳本 -->
+    <script>
+        if ('serviceWorker' in navigator && window.isSecureContext) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
         }
     </script>
 </body>
